@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>指令区编辑器 · Block Studio</title>
+<style>
+:root{--bg:#f7f7f4;--card:#fff;--line:rgba(0,0,0,.12);--text:#111;--dim:#666;--ink:#111;--radius:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+body{display:flex;flex-direction:column;min-height:100dvh;overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--card);flex-wrap:wrap}
+.brand{font-weight:800;font-size:16px;letter-spacing:.5px;white-space:nowrap}
+.brand small{font-weight:500;color:var(--dim);font-size:11px;margin-left:6px}
+.ver{color:var(--dim);font-size:11px;border:1px solid var(--line);border-radius:99px;padding:2px 8px;white-space:nowrap}
+.spacer{flex:1}
+.topbtn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 10px;font-size:12px;color:var(--text);transition:transform .15s ease,background .15s ease}
+.topbtn:hover{background:#f2f2ee}
+.topbtn:active{transform:scale(.96)}
+.topbtn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+main{flex:1;display:flex;min-height:0}
+.left{flex:1;display:flex;flex-direction:column;min-width:0;padding:10px}
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.pills{display:flex;gap:6px}
+.pill{border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;font-size:12px;color:var(--text)}
+.pill.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pill .dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle;border:1px solid rgba(0,0,0,.2)}
+.layer{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--dim)}
+.layer button{border:1px solid var(--line);background:#fff;border-radius:8px;width:26px;height:26px;font-size:14px;line-height:1}
+#grid{flex:1;width:100%;min-height:220px;border:1px solid var(--line);border-radius:var(--radius);background:#fbfbf8;touch-action:none}
+.hint{font-size:11px;color:var(--dim);margin-top:6px;line-height:1.5}
+.right{width:340px;border-left:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:10px 4px;font-size:12.5px;color:var(--dim);border-bottom:2px solid transparent}
+.tabs button.on{color:var(--text);border-bottom-color:var(--ink);font-weight:700}
+.tab{flex:1;overflow:auto;padding:12px;min-height:0}
+.hidden{display:none!important}
+label{display:block;font-size:11.5px;color:var(--dim);margin:8px 0 4px}
+input,select,textarea{width:100%;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;font-size:13px;color:var(--text);font-family:inherit;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(0,0,0,.06)}
+textarea{resize:vertical;min-height:64px}
+.row{display:flex;gap:8px}
+.row>*{flex:1;min-width:0}
+.checks{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--text);margin:8px 0}
+.checks label{display:flex;align-items:center;gap:5px;margin:0;color:var(--text)}
+.checks input{width:auto}
+.out{font-size:11.5px;color:var(--dim);background:#f4f4f0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.tip{font-size:11px;color:var(--dim);line-height:1.6;margin:8px 0}
+.primary{border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:10px;padding:8px 12px;font-size:13px}
+button.ghost{border:1px solid var(--line);background:#fff;color:var(--text);border-radius:10px;padding:8px 12px;font-size:13px}
+.row button{flex:1}
+.blocklist h4{font-size:12px;color:var(--dim);font-weight:600;margin:14px 0 6px;display:flex;justify-content:space-between}
+.blocklist ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.blocklist li{font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;cursor:pointer;display:flex;gap:8px;align-items:center;overflow:hidden}
+.blocklist li.on{border-color:var(--ink)}
+.blocklist li b{font-weight:700;white-space:nowrap}
+.blocklist li span{color:var(--dim);font-family:ui-monospace,monospace;font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{font-size:12px;color:var(--dim);padding:14px 0;line-height:1.7}
+@media (max-width:820px){
+  body{overflow:auto}
+  main{flex-direction:column}
+  .right{width:100%;border-left:0;border-top:1px solid var(--line);max-height:none}
+  #grid{height:56vw;min-height:280px;flex:none}
+  .tab{overflow:visible}
+  html,body{height:auto;min-height:100%}
+  body{overflow:visible}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">指令区编辑器<small>Block Studio</small></div>
+  <div class="ver">JAVA / 1.20.4</div>
+  <div class="spacer"></div>
+  <button class="topbtn" id="btnNew">新建</button>
+  <button class="topbtn" id="btnOpen">打开</button>
+  <button class="topbtn" id="btnSave">保存</button>
+  <button class="topbtn" id="btnUndo">撤销</button>
+  <button class="topbtn" id="btnRedo">重做</button>
+  <button class="topbtn primary" id="btnExport">导出结构</button>
+</header>
+<main>
+  <section class="left">
+    <div class="toolbar">
+      <div class="pills" id="typePills"></div>
+      <div class="layer">
+        <span>层</span>
+        <button id="layerDown">−</button>
+        <span id="layerNum">1</span>
+        <button id="layerUp">+</button>
+      </div>
+      <div class="spacer"></div>
+      <button class="topbtn" id="btnDemo">示例</button>
+      <button class="topbtn" id="btnClear">清空</button>
+    </div>
+    <canvas id="grid"></canvas>
+    <div class="hint">左键：放置 / 选中方块　右键：删除　拖动：旋转视角不提供，直接点格子。切换「层」可在不同高度放置。</div>
+  </section>
+  <aside class="right">
+    <nav class="tabs">
+      <button data-tab="props" class="on">方块属性</button>
+      <button data-tab="ai">AI 自动建造</button>
+      <button data-tab="export">导出</button>
+    </nav>
+    <div class="tab" id="tab-props">
+      <div class="empty" id="propsEmpty">点击画布上的方块，或在空白处点一下放置一个方块。</div>
+      <div id="propsForm" class="hidden">
+        <div class="row">
+          <div style="flex:1"><label>名称</label><input id="fName" maxlength="24"></div>
+          <div style="flex:1"><label>分组</label><input id="fGroup" maxlength="24"></div>
+        </div>
+        <div class="row">
+          <div style="flex:1"><label>类型</label>
+            <select id="fType">
+              <option value="impulse">脉冲</option>
+              <option value="chain">连锁</option>
+              <option value="repeating">循环</option>
+            </select>
+          </div>
+          <div style="flex:1"><label>朝向</label>
+            <select id="fFacing">
+              <option>north</option><option>south</option><option>east</option><option>west</option><option>up</option><option>down</option>
+            </select>
+          </div>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" id="fConditional">有条件</label>
+          <label><input type="checkbox" id="fAuto">保持开启</label>
+          <label><input type="checkbox" id="fRedstone">红石控制</label>
+        </div>
+        <label>命令</label>
+        <textarea id="fCommand" rows="3" placeholder="say 你好"></textarea>
+        <div class="out" id="simOut">本地推演，未连接游戏世界。</div>
+        <div class="row">
+          <button class="primary" id="btnApply">应用修改</button>
+          <button class="ghost" id="btnDelete">删除方块</button>
+        </div>
+      </div>
+      <div class="blocklist">
+        <h4>方块列表 <span id="blockCount">0</span></h4>
+        <ul id="blockList"></ul>
+      </div>
+    </div>
+    <div class="tab hidden" id="tab-ai">
+      <label>接口地址（OpenAI 兼容）</label>
+      <input id="aiBase" placeholder="https://api.deepseek.com/v1">
+      <div class="row">
+        <div style="flex:1"><label>模型</label><input id="aiModel" placeholder="deepseek-chat"></div>
+        <div style="flex:1"><label>API Key</label><input id="aiKey" type="password" autocomplete="off" placeholder="sk-..."></div>
+      </div>
+      <p class="tip">地址、模型保存在本机；密钥只留在当前标签页，刷新可用。开始建造时浏览器会把密钥和需求直接发到你填写的接口。</p>
+      <label>建造需求</label>
+      <textarea id="aiPrompt" rows="3" placeholder="做一个每秒给所有玩家一颗钻石的装置，并显示欢迎语"></textarea>
+      <div class="row">
+        <div style="flex:1"><label>建造模式</label>
+          <select id="aiMode">
+            <option value="fast">快速</option>
+            <option value="normal" selected>标准</option>
+            <option value="deep">深度</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="primary" id="btnAI" style="flex:1">开始自动建造</button>
+        <button class="ghost" id="btnAIOffline" style="flex:1">离线生成</button>
+      </div>
+      <div class="out" id="aiOut">未开始。</div>
+    </div>
+    <div class="tab hidden" id="tab-export">
+      <label>工程名</label>
+      <input id="pName" maxlength="40" placeholder="未命名">
+      <p class="tip">导出前先把工程保存一下更保险。导入游戏前请先备份世界。</p>
+      <div class="row">
+        <button class="ghost" id="btnNbt">结构 .nbt</button>
+        <button class="ghost" id="btnSchem">WorldEdit .schem</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="ghost" id="btnMcf">.mcfunction</button>
+        <button class="ghost" id="btnJson">工程 .json</button>
+      </div>
+      <p class="tip">.nbt 是原版结构方块文件，.schem 是 WorldEdit/Sponge v2 格式，可直接放进对应目录。.mcfunction 只包含命令文本。</p>
+      <div class="out" id="exportOut">尚未导出。</div>
+    </div>
+  </aside>
+</main>
+<input type="file" id="fileInput" accept=".json,application/json" class="hidden">
+<script>
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
+  var uid = function () { return Math.random().toString(36).slice(2, 9); };
+  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+
+  var TYPES = {
+    impulse: { label: '脉冲', block: 'minecraft:command_block', fill: '#1b1b1b', ink: '#fff' },
+    chain: { label: '连锁', block: 'minecraft:chain_command_block', fill: '#e8e8e2', ink: '#111' },
+    repeating: { label: '循环', block: 'minecraft:repeating_command_block', fill: '#a3a39a', ink: '#111' }
+  };
+
+  var state = {
+    project: { name: '未命名', area: { w: 16, h: 4, d: 16 }, blocks: [] },
+    layer: 0,
+    selected: null,
+    tool: 'impulse',
+    undo: [],
+    redo: []
+  };
+  var view = { cell: 20, ox: 0, oy: 0 };
+  var canvas = $('#grid');
+  var ctx = canvas.getContext('2d');
+
+  /* ---------------- project helpers ---------------- */
+  function blockAt(x, y, z) {
+    for (var i = 0; i < state.project.blocks.length; i++) {
+      var b = state.project.blocks[i];
+      if (b.x === x && b.y === y && b.z === z) return b;
+    }
+    return null;
+  }
+  function blockById(id) {
+    for (var i = 0; i < state.project.blocks.length; i++) if (state.project.blocks[i].id === id) return state.project.blocks[i];
+    return null;
+  }
+  function snap() { return JSON.stringify(state.project); }
+  function pushUndo() {
+    state.undo.push(snap());
+    if (state.undo.length > 80) state.undo.shift();
+    state.redo.length = 0;
+  }
+  function restore(json) {
+    state.project = JSON.parse(json);
+    state.selected = null;
+    renderAll();
+  }
+  function undo() {
+    if (!state.undo.length) return;
+    state.redo.push(snap());
+    restore(state.undo.pop());
+  }
+  function redo() {
+    if (!state.redo.length) return;
+    state.undo.push(snap());
+    restore(state.redo.pop());
+  }
+
+  /* ---------------- canvas ---------------- */
+  function cellFromEvent(e) {
+    var r = canvas.getBoundingClientRect();
+    var px = e.clientX - r.left, py = e.clientY - r.top;
+    var x = Math.floor((px - view.ox) / view.cell);
+    var z = Math.floor((py - view.oy) / view.cell);
+    return { x: x, z: z };
+  }
+
+  function draw() {
+    var dpr = window.devicePixelRatio || 1;
+    var r = canvas.getBoundingClientRect();
+    var W = Math.max(240, Math.floor(r.width)), H = Math.max(200, Math.floor(r.height));
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    var area = state.project.area;
+    var pad = 16;
+    var cell = Math.min((W - pad * 2) / area.w, (H - pad * 2) / area.d);
+    cell = Math.max(6, Math.floor(cell));
+    var ox = Math.floor((W - cell * area.w) / 2), oy = Math.floor((H - cell * area.d) / 2);
+    view.cell = cell; view.ox = ox; view.oy = oy;
+
+    // board
+    ctx.fillStyle = '#fbfbf8';
+    ctx.fillRect(ox, oy, cell * area.w, cell * area.d);
+    ctx.strokeStyle = 'rgba(0,0,0,.10)';
+    ctx.lineWidth = 1;
+    for (var x = 0; x <= area.w; x++) {
+      ctx.beginPath(); ctx.moveTo(ox + x * cell + .5, oy); ctx.lineTo(ox + x * cell + .5, oy + area.d * cell); ctx.stroke();
+    }
+    for (var z = 0; z <= area.d; z++) {
+      ctx.beginPath(); ctx.moveTo(ox, oy + z * cell + .5); ctx.lineTo(ox + area.w * cell, oy + z * cell + .5); ctx.stroke();
+    }
+    // blocks at this layer
+    state.project.blocks.forEach(function (b) {
+      if (b.y !== state.layer) return;
+      var bx = ox + b.x * cell, bz = oy + b.z * cell;
+      var t = TYPES[b.type] || TYPES.impulse;
+      ctx.fillStyle = t.fill;
+      ctx.fillRect(bx + 1, bz + 1, cell - 2, cell - 2);
+      if (b.id === state.selected) {
+        ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = 2;
+        ctx.strokeRect(bx + 1, bz + 1, cell - 2, cell - 2);
+      } else {
+        ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 1;
+        ctx.strokeRect(bx + .5, bz + .5, cell - 1, cell - 1);
+      }
+      if (cell >= 22) {
+        ctx.fillStyle = t.ink;
+        ctx.font = 'bold ' + Math.floor(cell * .38) + 'px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(b.type === 'impulse' ? '脉' : b.type === 'chain' ? '链' : '循', bx + cell / 2, bz + cell / 2);
+      }
+    });
+    // frame
+    ctx.strokeStyle = 'rgba(0,0,0,.35)';
+    ctx.strokeRect(ox + .5, oy + .5, cell * area.w, cell * area.d);
+  }
+
+  canvas.addEventListener('pointerdown', function (e) {
+    if (e.button === 2) return;
+    var c = cellFromEvent(e);
+    if (c.x < 0 || c.z < 0 || c.x >= state.project.area.w || c.z >= state.project.area.d) return;
+    e.preventDefault();
+    var b = blockAt(c.x, state.layer, c.z);
+    if (b) { select(b.id); return; }
+    pushUndo();
+    var nb = { id: uid(), x: c.x, y: state.layer, z: c.z, type: state.tool, facing: 'north', conditional: false, auto: false, redstone: true, command: '', name: '', group: '' };
+    state.project.blocks.push(nb);
+    select(nb.id);
+    renderList();
+    draw();
+  });
+  canvas.addEventListener('contextmenu', function (e) {
+    e.preventDefault();
+    var c = cellFromEvent(e);
+    var b = blockAt(c.x, state.layer, c.z);
+    if (!b) return;
+    pushUndo();
+    state.project.blocks = state.project.blocks.filter(function (x) { return x.id !== b.id; });
+    if (state.selected === b.id) state.selected = null;
+    renderAll();
+  });
+
+  /* ---------------- selection & props ---------------- */
+  function select(id) {
+    state.selected = id;
+    var b = blockById(id);
+    $('#propsEmpty').classList.toggle('hidden', !!b);
+    $('#propsForm').classList.toggle('hidden', !b);
+    if (b) {
+      $('#fName').value = b.name || '';
+      $('#fGroup').value = b.group || '';
+      $('#fType').value = b.type;
+      $('#fFacing').value = b.facing || 'north';
+      $('#fConditional').checked = !!b.conditional;
+      $('#fAuto').checked = !!b.auto;
+      $('#fRedstone').checked = !!b.redstone;
+      $('#fCommand').value = b.command || '';
+      $('#simOut').textContent = simulate(b);
+    }
+    renderList();
+    draw();
+  }
+
+  function readForm(b) {
+    b.name = $('#fName').value.trim();
+    b.group = $('#fGroup').value.trim();
+    b.type = $('#fType').value;
+    b.facing = $('#fFacing').value;
+    b.conditional = $('#fConditional').checked;
+    b.auto = $('#fAuto').checked;
+    b.redstone = $('#fRedstone').checked;
+    b.command = $('#fCommand').value.trim();
+  }
+
+  function onFormInput() {
+    var b = blockById(state.selected);
+    if (!b) return;
+    readForm(b);
+    $('#simOut').textContent = simulate(b);
+    draw();
+    renderList();
+  }
+  ['fName', 'fGroup', 'fType', 'fFacing', 'fConditional', 'fAuto', 'fRedstone', 'fCommand'].forEach(function (id) {
+    var el = document.getElementById(id);
+    el.addEventListener('input', onFormInput);
+    el.addEventListener('change', onFormInput);
+  });
+  $('#btnApply').addEventListener('click', function () {
+    var b = blockById(state.selected);
+    if (!b) return;
+    pushUndo();
+    readForm(b);
+    draw();
+    renderList();
+  });
+  $('#btnDelete').addEventListener('click', function () {
+    var b = blockById(state.selected);
+    if (!b) return;
+    pushUndo();
+    state.project.blocks = state.project.blocks.filter(function (x) { return x.id !== b.id; });
+    state.selected = null;
+    renderAll();
+  });
+
+  /* ---------------- simulation ---------------- */
+  function simulate(b) {
+    if (!b || !b.command) return '本地推演：命令为空。';
+    var lines = [];
+    lines.push('[' + (b.type === 'impulse' ? '脉冲' : b.type === 'chain' ? '连锁' : '循环') + ' · ' + (b.conditional ? '有条件' : '无条件') + ' · ' + (b.auto ? '保持开启' : '需要激活') + ']');
+    var cmd = b.command.replace(/^\//, '').trim();
+    if (cmd === '') return '本地推演：命令为空。\n本地推演，未连接游戏世界。';
+    if (cmd === 'stop' || cmd === 'kick @a' || cmd === 'ban') lines.push('命令有危险性，请谨慎使用。');
+    var args = cmd.split(/\s+/);
+    if (args[0] === 'say' || args[0] === 'tellraw') lines.push('聊天栏将显示：' + args.slice(1).join(' ').replace(/[{}"\[\]]/g, ''));
+    else if (args[0] === 'give') lines.push('模拟：玩家将获得 ' + (args.slice(2) || '(物品)').join(' '));
+    else if (args[0] === 'summon') lines.push('模拟：召唤 ' + (args[1] || '实体') + ' ' + (args.slice(2).join(' ') || ''));
+    else if (args[0] === 'tp') lines.push('模拟：传送玩家 → ' + args.slice(2).join(' '));
+    else if (args[0] === 'effect') lines.push('模拟：效果 ' + args.slice(2).join(' '));
+    else if (args[0] === 'setblock' || args[0] === 'fill') lines.push('模拟：修改方块 ' + args.slice(1, 5).join(' '));
+    else if (args[0] === 'kill') lines.push('模拟：清除实体 ' + args.slice(1).join(' '));
+    else lines.push('本地推演：无法预判，需进游戏验证。');
+    lines.push('本地推演，未连接游戏世界。');
+    return lines.join('\n');
+  }
+
+  /* ---------------- list & toolbar ---------------- */
+  function renderList() {
+    var ul = $('#blockList');
+    ul.innerHTML = '';
+    $('#blockCount').textContent = String(state.project.blocks.length);
+    state.project.blocks.slice().sort(function (a, b) { return a.y - b.y || a.z - b.z || a.x - b.x; }).forEach(function (b) {
+      var li = document.createElement('li');
+      if (b.id === state.selected) li.className = 'on';
+      var nm = document.createElement('b');
+      nm.textContent = (b.name || TYPES[b.type].label) + ' (' + b.x + ',' + b.y + ',' + b.z + ')';
+      var sp = document.createElement('span');
+      sp.textContent = b.command || '（空）';
+      li.appendChild(nm); li.appendChild(sp);
+      li.addEventListener('click', function () {
+        state.layer = b.y;
+        $('#layerNum').textContent = String(state.layer + 1);
+        select(b.id);
+      });
+      ul.appendChild(li);
+    });
+  }
+
+  function renderPills() {
+    var wrap = $('#typePills');
+    wrap.innerHTML = '';
+    Object.keys(TYPES).forEach(function (k) {
+      var b = document.createElement('button');
+      b.className = 'pill' + (state.tool === k ? ' on' : '');
+      b.innerHTML = '<span class="dot" style="background:' + TYPES[k].fill + '"></span>' + TYPES[k].label;
+      b.addEventListener('click', function () { state.tool = k; renderPills(); });
+      wrap.appendChild(b);
+    });
+  }
+
+  function renderAll() {
+    $('#pName').value = state.project.name || '未命名';
+    draw();
+    renderList();
+    var b = blockById(state.selected);
+    if (b) select(b.id); else { $('#propsEmpty').classList.remove('hidden'); $('#propsForm').classList.add('hidden'); }
+  }
+
+  /* ---------------- demo / clear / layer ---------------- */
+  $('#btnDemo').addEventListener('click', function () {
+    pushUndo();
+    state.project = {
+      name: '欢迎装置',
+      area: { w: 16, h: 4, d: 16 },
+      blocks: [
+        { id: uid(), x: 2, y: 0, z: 2, type: 'repeating', facing: 'north', conditional: false, auto: true, redstone: true, command: 'say 欢迎来到 Block Studio', name: '欢迎语', group: '演示' },
+        { id: uid(), x: 3, y: 0, z: 2, type: 'chain', facing: 'north', conditional: false, auto: true, redstone: true, command: 'give @a minecraft:diamond 1', name: '发钻石', group: '演示' },
+        { id: uid(), x: 4, y: 0, z: 2, type: 'chain', facing: 'north', conditional: false, auto: true, redstone: true, command: 'effect give @a speed 10 1', name: '加速', group: '演示' }
+      ]
+    };
+    state.selected = null;
+    renderAll();
+  });
+  $('#btnClear').addEventListener('click', function () {
+    if (!confirm('清空所有方块？可以撤销。')) return;
+    pushUndo();
+    state.project.blocks = [];
+    state.selected = null;
+    renderAll();
+  });
+  $('#layerUp').addEventListener('click', function () {
+    state.layer = Math.min(state.project.area.h - 1, state.layer + 1);
+    $('#layerNum').textContent = String(state.layer + 1);
+    draw();
+  });
+  $('#layerDown').addEventListener('click', function () {
+    state.layer = Math.max(0, state.layer - 1);
+    $('#layerNum').textContent = String(state.layer + 1);
+    draw();
+  });
+
+  /* ---------------- new / save / open ---------------- */
+  $('#btnNew').addEventListener('click', function () {
+    if (!confirm('新建会清空当前工程，继续？')) return;
+    state.project = { name: '未命名', area: { w: 16, h: 4, d: 16 }, blocks: [] };
+    state.selected = null; state.undo = []; state.redo = [];
+    renderAll();
+  });
+  function saveJson() {
+    var data = JSON.stringify(state.project, null, 2);
+    var blob = new Blob([data], { type: 'application/json' });
+    downloadBlob(blob, (state.project.name || 'block-studio') + '.json');
+  }
+  function downloadBlob(blob, name) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 500);
+  }
+  $('#btnSave').addEventListener('click', saveJson);
+  $('#btnJson').addEventListener('click', saveJson);
+  $('#btnOpen').addEventListener('click', function () { $('#fileInput').click(); });
+  $('#fileInput').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (!f) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var p = JSON.parse(String(fr.result));
+        if (!p || !p.area || !Array.isArray(p.blocks)) throw new Error('bad');
+        pushUndo();
+        state.project = p; state.selected = null;
+        renderAll();
+      } catch (err) { alert('工程文件读不了：' + err.message); }
+    };
+    fr.readAsText(f);
+    e.target.value = '';
+  });
+  $('#pName').addEventListener('input', function () { state.project.name = $('#pName').value.trim() || '未命名'; });
+
+  /* ---------------- tabs ---------------- */
+  $$('.tabs button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      $$('.tabs button').forEach(function (x) { x.classList.toggle('on', x === btn); });
+      ['props', 'ai', 'export'].forEach(function (k) {
+        $('#tab-' + k).classList.toggle('hidden', k !== btn.dataset.tab);
+      });
+    });
+  });
+  $('#btnExport').addEventListener('click', function () {
+    var btn = $$('.tabs button').filter(function (x) { return x.dataset.tab === 'export'; })[0];
+    btn.click();
+  });
+
+  /* ---------------- NBT ---------------- */
+  var NBT = (function () {
+    var enc = new TextEncoder();
+    function be16(n) { var b = new ArrayBuffer(2); new DataView(b).setInt16(0, n, false); return [].slice.call(new Uint8Array(b)); }
+    function be32(n) { var b = new ArrayBuffer(4); new DataView(b).setInt32(0, n, false); return [].slice.call(new Uint8Array(b)); }
+    function be64(n) { var b = new ArrayBuffer(8); new DataView(b).setBigInt64(0, BigInt(n), false); return [].slice.call(new Uint8Array(b)); }
+    function beF32(n) { var b = new ArrayBuffer(4); new DataView(b).setFloat32(0, n, false); return [].slice.call(new Uint8Array(b)); }
+    function beF64(n) { var b = new ArrayBuffer(8); new DataView(b).setFloat64(0, n, false); return [].slice.call(new Uint8Array(b)); }
+    function str(s) { var b = enc.encode(String(s)); return be16(b.length).concat([].slice.call(b)); }
+    var T = {
+      byte: function (v) { return { t: 1, v: v | 0 }; },
+      int: function (v) { return { t: 3, v: v | 0 }; },
+      long: function (v) { return { t: 4, v: v }; },
+      float: function (v) { return { t: 5, v: v }; },
+      double: function (v) { return { t: 6, v: v }; },
+      byteArray: function (v) { return { t: 7, v: v }; },
+      string: function (v) { return { t: 8, v: String(v) }; },
+      list: function (of, items) { return { t: 9, of: of, v: items || [] }; },
+      compound: function (v) { return { t: 10, v: v || {} }; },
+      intArray: function (v) { return { t: 11, v: v } }
+    };
+    function payload(node, out) {
+      var v = node.v, k;
+      if (node.t === 1) out.push(v & 0xff);
+      else if (node.t === 3) out.push.apply(out, be32(v));
+      else if (node.t === 4) out.push.apply(out, be64(v));
+      else if (node.t === 5) out.push.apply(out, beF32(v));
+      else if (node.t === 6) out.push.apply(out, beF64(v));
+      else if (node.t === 7) { var arr = Array.prototype.slice.call(v); out.push.apply(out, be32(arr.length)); for (k = 0; k < arr.length; k++) out.push(arr[k] & 0xff); }
+      else if (node.t === 8) out.push.apply(out, str(v));
+      else if (node.t === 9) {
+        out.push(node.of);
+        out.push.apply(out, be32(v.length));
+        for (k = 0; k < v.length; k++) payload(v[k], out);
+      } else if (node.t === 11) {
+        out.push.apply(out, be32(v.length));
+        for (k = 0; k < v.length; k++) out.push.apply(out, be32(v[k] | 0));
+      } else if (node.t === 10) {
+        Object.keys(v).forEach(function (name) {
+          var child = v[name];
+          if (child === undefined || child === null) return;
+          out.push(child.t);
+          out.push.apply(out, str(name));
+          payload(child, out);
+        });
+        out.push(0);
+      }
+    }
+    function serialize(root) {
+      var out = [];
+      payload(root, out);
+      return new Uint8Array(out);
+    }
+    return { T: T, serialize: serialize };
+  })();
+
+  function blockTag(b) {
+    var T = NBT.T;
+    return {
+      id: T.string(TYPES[b.type].block),
+      Command: T.string(b.command || ''),
+      auto: T.byte(b.auto ? 1 : 0),
+      TrackOutput: T.byte(1),
+      UpdateLastExecution: T.byte(1),
+      SuccessCount: T.int(0)
+    };
+  }
+
+  function structureData() {
+    var T = NBT.T, blocks = state.project.blocks, area = state.project.area;
+    var maxY = 0;
+    blocks.forEach(function (b) { if (b.y > maxY) maxY = b.y; });
+    var H = Math.min(area.h, maxY + 1);
+    var pal = [], palIdx = {}, entries = [];
+    function palIndex(name, props) {
+      var key = name + '|' + JSON.stringify(props);
+      if (palIdx[key] !== undefined) return palIdx[key];
+      palIdx[key] = pal.length;
+      var propsTag = {};
+      Object.keys(props).forEach(function (k) { propsTag[k] = T.string(props[k]); });
+      pal.push(T.compound({ Name: T.string(name), Properties: T.compound(propsTag) }));
+      entries.push(key);
+      return palIdx[key];
+    }
+    var blockList = [];
+    blocks.forEach(function (b) {
+      if (b.y >= H) return;
+      var name = TYPES[b.type].block;
+      var stateIdx = palIndex(name, { facing: b.facing || 'north', conditional: b.conditional ? 'true' : 'false' });
+      var entry = {
+        pos: T.list(3, [T.int(b.x), T.int(b.y), T.int(b.z)]),
+        state: T.int(stateIdx)
+      };
+      if (b.command) entry.nbt = T.compound(blockTag(b));
+      blockList.push(T.compound(entry));
+    });
+    return T.compound({
+      DataVersion: T.int(3700),
+      size: T.list(3, [T.int(area.w), T.int(H), T.int(area.d)]),
+      palette: T.list(10, pal),
+      blocks: T.list(10, blockList),
+      entities: T.list(10, [])
+    });
+  }
+
+  function schemData() {
+    var T = NBT.T, blocks = state.project.blocks, area = state.project.area;
+    var W = area.w, H = area.h, L = area.d;
+    var palette = { 'minecraft:air': 0 }, order = ['minecraft:air'];
+    var idx = new Array(W * H * L).fill(0);
+    var entities = [];
+    var maxY = 1;
+    blocks.forEach(function (b) {
+      var name = TYPES[b.type].block;
+      var key = name + '[' + (b.facing || 'north') + ',' + (b.conditional ? 'true' : 'false') + ']';
+      if (palette[key] === undefined) { palette[key] = order.length; order.push(key); }
+      var i = b.x + b.z * W + b.y * W * L;
+      if (i >= 0 && i < idx.length) idx[i] = palette[key];
+      if (b.y + 1 > maxY) maxY = b.y + 1;
+    });
+    var data = [];
+    for (var i = 0; i < idx.length; i++) {
+      var n = idx[i];
+      while (true) { var b7 = n & 0x7f; n >>>= 7; if (n) data.push(b7 | 0x80); else { data.push(b7); break; } }
+    }
+    var palTag = {};
+    order.forEach(function (k, i) { palTag[k] = T.int(i); });
+    blocks.forEach(function (b) {
+      entities.push(T.compound({
+        Pos: T.intArray([b.x, b.y, b.z]),
+        Id: T.string(TYPES[b.type].block),
+        Data: T.compound(blockTag(b))
+      }));
+    });
+    return T.compound({
+      Schematic: T.compound({
+        Version: T.int(2),
+        DataVersion: T.int(3700),
+        Width: T.int(W),
+        Height: T.int(H),
+        Length: T.int(L),
+        Offset: T.intArray([0, 0, 0]),
+        PaletteMax: T.int(order.length),
+        Palette: T.compound(palTag),
+        BlockData: T.byteArray(new Uint8Array(data)),
+        BlockEntities: T.list(10, entities),
+        Metadata: T.compound({ Name: T.string(state.project.name || '未命名'), Date: T.long(Date.now()) })
+      })
+    });
+  }
+
+  function gzip(bytes) {
+    return new Promise(function (resolve, reject) {
+      if (typeof CompressionStream === 'undefined') { reject(new Error('浏览器不支持 gzip')); return; }
+      var stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
+      new Response(stream).arrayBuffer().then(function (buf) { resolve(new Uint8Array(buf)); }, reject);
+    });
+  }
+
+  function exportNbt() {
+    var bytes = NBT.serialize(structureData());
+    return gzip(bytes).then(function (gz) {
+      downloadBlob(new Blob([gz], { type: 'application/octet-stream' }), (state.project.name || 'block-studio') + '.nbt');
+      $('#exportOut').textContent = '已导出结构 .nbt（' + state.project.blocks.length + ' 个方块）。';
+    }).catch(function (e) {
+      $('#exportOut').textContent = '导出失败：' + e.message;
+    });
+  }
+  function exportSchem() {
+    var bytes = NBT.serialize(schemData());
+    return gzip(bytes).then(function (gz) {
+      downloadBlob(new Blob([gz], { type: 'application/octet-stream' }), (state.project.name || 'block-studio') + '.schem');
+      $('#exportOut').textContent = '已导出 WorldEdit .schem（' + state.project.blocks.length + ' 个方块）。';
+    }).catch(function (e) {
+      $('#exportOut').textContent = '导出失败：' + e.message;
+    });
+  }
+  function exportMcf() {
+    var lines = ['# Block Studio export: ' + (state.project.name || '未命名'), '# ' + state.project.area.w + 'x' + state.project.area.h + 'x' + state.project.area.d];
+    state.project.blocks.forEach(function (b) {
+      lines.push('# [' + b.x + ',' + b.y + ',' + b.z + '] ' + (b.name || '') + ' ' + (b.type === 'impulse' ? '脉冲' : b.type === 'chain' ? '连锁' : '循环'));
+      lines.push((b.command || '').replace(/^\//, ''));
+    });
+    downloadBlob(new Blob([lines.join('\n') + '\n'], { type: 'text/plain' }), (state.project.name || 'block-studio') + '.mcfunction');
+    $('#exportOut').textContent = '已导出 .mcfunction。';
+  }
+  $('#btnNbt').addEventListener('click', exportNbt);
+  $('#btnSchem').addEventListener('click', exportSchem);
+  $('#btnMcf').addEventListener('click', exportMcf);
+
+  /* ---------------- AI ---------------- */
+  var AI = { base: 'https://api.deepseek.com/v1', model: 'deepseek-chat', key: '' };
+  try {
+    var saved = JSON.parse(localStorage.getItem('bs_ai') || '{}');
+    if (saved.base) AI.base = saved.base;
+    if (saved.model) AI.model = saved.model;
+  } catch (e) {}
+  try { AI.key = sessionStorage.getItem('bs_key') || ''; } catch (e) {}
+  $('#aiBase').value = AI.base;
+  $('#aiModel').value = AI.model;
+  $('#aiKey').value = AI.key;
+
+  function saveAI() {
+    AI.base = $('#aiBase').value.trim() || 'https://api.deepseek.com/v1';
+    AI.model = $('#aiModel').value.trim() || 'deepseek-chat';
+    AI.key = $('#aiKey').value.trim();
+    try { localStorage.setItem('bs_ai', JSON.stringify({ base: AI.base, model: AI.model })); } catch (e) {}
+    try { sessionStorage.setItem('bs_key', AI.key); } catch (e) {}
+  }
+  ['aiBase', 'aiModel', 'aiKey'].forEach(function (id) { $('#' + id).addEventListener('input', saveAI); });
+
+  function cnNum(str) {
+    if (/^\d+$/.test(str)) return String(parseInt(str, 10));
+    var digits = { '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
+    var n = 0, cur = 0;
+    for (var i = 0; i < str.length; i++) {
+      var c = str[i];
+      if (c === '十') { n += (cur || 1) * 10; cur = 0; }
+      else if (c === '百') { n += (cur || 1) * 100; cur = 0; }
+      else if (digits[c]) cur = digits[c];
+    }
+    return String(n + cur);
+  }
+
+  var ITEMS = { '钻石': 'diamond', '铁锭': 'iron_ingot', '金锭': 'gold_ingot', '苹果': 'apple', '面包': 'bread', '火把': 'torch', '泥土': 'dirt', '石头': 'stone', '木头': 'oak_log', '木板': 'oak_planks', '弓': 'bow', '剑': 'diamond_sword', '箭': 'arrow', '金子': 'gold_ingot', '金币': 'gold_ingot' };
+
+  function offlineGenerate(text) {
+    var t = text || '';
+    var cmd = '';
+    var type = 'repeating';
+    var name = '自动命令';
+    var m = t.match(/(\d+|[一二两三四五六七八九十百]+)\s*(个|颗|块|把|支)?\s*(钻石|铁锭|金锭|苹果|面包|火把|泥土|石头|木头|木板|弓|剑|箭|金币)/);
+    if (m) {
+      var item = ITEMS[m[3]] || 'diamond';
+      cmd = 'give @a minecraft:' + item + ' ' + (cnNum(m[1]) || '1');
+      name = '给玩家' + m[3];
+    } else if (/每秒|循环|一直|持续/.test(t)) {
+      cmd = 'say ' + t.replace(/\n/g, ' ').slice(0, 100);
+      name = '循环播报';
+    } else if (/欢迎|公告|提示/.test(t)) {
+      cmd = 'say ' + t.replace(/\n/g, ' ').slice(0, 100);
+      name = '公告';
+    } else {
+      cmd = 'say ' + (t.replace(/\n/g, ' ').slice(0, 100) || '你好');
+      name = '示例命令';
+    }
+    if (/脉冲|按钮|红石/.test(t)) type = 'impulse';
+    if (/连锁/.test(t)) type = 'chain';
+    return [{ x: 0, y: 0, z: 0, type: type, facing: 'north', conditional: false, auto: true, redstone: true, command: cmd, name: name, group: 'AI' }];
+  }
+
+  function applyGenerated(list, replace) {
+    pushUndo();
+    if (replace) state.project.blocks = [];
+    var area = state.project.area;
+    list.forEach(function (b, i) {
+      var x = clamp(parseInt(b.x, 10) || 0, 0, area.w - 1);
+      var y = clamp(parseInt(b.y, 10) || 0, 0, area.h - 1);
+      var z = clamp(parseInt(b.z, 10) || 0, 0, area.d - 1);
+      var type = TYPES[b.type] ? b.type : 'impulse';
+      var facing = ['north', 'south', 'east', 'west', 'up', 'down'].indexOf(b.facing) >= 0 ? b.facing : 'north';
+      var exist = blockAt(x, y, z);
+      if (exist) { exist.type = type; exist.facing = facing; exist.command = String(b.command || '');
+        exist.conditional = !!b.conditional; exist.auto = !!b.auto; exist.redstone = b.redstone !== false;
+        exist.name = String(b.name || ''); exist.group = String(b.group || 'AI'); }
+      else state.project.blocks.push({ id: uid(), x: x, y: y, z: z, type: type, facing: facing,
+        conditional: !!b.conditional, auto: !!b.auto, redstone: b.redstone !== false,
+        command: String(b.command || ''), name: String(b.name || ''), group: String(b.group || 'AI') });
+    });
+    renderAll();
+  }
+
+  function buildPrompt() {
+    return '你是 Minecraft 1.20.4 指令方块建造助手。只输出 JSON，不要解释。' +
+      '格式：{"blocks":[{"x":0,"y":0,"z":0,"type":"repeating","facing":"north","conditional":false,"auto":false,"command":"say hello","name":"","group":""}]}。' +
+      '约束：x,z 在 0..15，y 在 0..3，坐标不能重复；type 只能是 impulse/chain/repeating；facing 只能是 north/south/east/west/up/down；command 不带斜杠；不要输出 markdown 代码块。' +
+      '数值/效果要合理，坐标尽量连续摆好以便连锁触发。';
+  }
+
+  function setAI(msg) { $('#aiOut').textContent = msg; }
+
+  function doOffline() {
+    var text = $('#aiPrompt').value.trim();
+    if (!text) { setAI('先在「建造需求」里写一句。'); return; }
+    var list = offlineGenerate(text);
+    applyGenerated(list, false);
+    setAI('离线生成完成（' + list.length + ' 个方块）。\n' + list.map(function (b) { return '[' + b.x + ',' + b.y + ',' + b.z + '] ' + b.command; }).join('\n'));
+  }
+
+  function doAI() {
+    saveAI();
+    var text = $('#aiPrompt').value.trim();
+    if (!text) { setAI('先在「建造需求」里写一句。'); return; }
+    if (!AI.key) { setAI('没填 API Key。可以先点「离线生成」试试模板；要真正 AI 规划就填一个 OpenAI 兼容接口的 key。'); return; }
+    var base = AI.base.replace(/\/+$/, '');
+    setAI('请求中…');
+    var payload = {
+      model: AI.model,
+      temperature: 0.2,
+      messages: [
+        { role: 'system', content: buildPrompt() },
+        { role: 'user', content: '需求：' + text + '\n当前工程方块数：' + state.project.blocks.length + '。请给完整可放置的指令方块列表。' }
+      ]
+    };
+    fetch(base + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + AI.key },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      var content = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+      var m = content.match(/\{[\s\S]*\}/);
+      if (!m) throw new Error('返回里没找到 JSON');
+      var parsed = JSON.parse(m[0]);
+      if (!parsed.blocks || !Array.isArray(parsed.blocks)) throw new Error('JSON 里没有 blocks');
+      applyGenerated(parsed.blocks, true);
+      setAI('AI 建造完成（' + parsed.blocks.length + ' 个方块）。');
+    }).catch(function (e) {
+      setAI('AI 请求失败：' + e.message + '\n可以点「离线生成」或检查接口地址/模型/key。');
+    });
+  }
+
+  $('#btnAI').addEventListener('click', doAI);
+  $('#btnAIOffline').addEventListener('click', doOffline);
+
+  /* ---------------- init ---------------- */
+  renderPills();
+  renderAll();
+  window.addEventListener('resize', draw);
+  setTimeout(draw, 50);
+})();
+</script>
+</body>
+</html>
